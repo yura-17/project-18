@@ -1,0 +1,19 @@
+
+nasm -f bin bootloader.asm -o bootloader.bin
+
+nasm -f elf32 payload.asm -o payload.o
+
+clang -target i386-elf -ffreestanding -nostdlib -ffunction-sections -c kernel.c main.c
+
+ld -m elf_i386 -T linker.ld payload.o kernel.o main.o -o system.elf
+
+objcopy -O binary system.elf system.bin
+
+dd if="/dev/zero" of="kerjiggersys.img" bs=512 count=20160 conv=notrunc
+dd if="bootloader.bin" of="kerjiggersys.img" bs=512 count=1 conv=notrunc
+dd if="system.bin" of="kerjiggersys.img" bs=512 count=512 seek=1 conv=notrunc
+
+qemu-img convert -f raw -O qcow2 kerjiggersys.img kerjigger
+
+rm -r ../storage/shared/projects/project_kerjigger
+cp -r ../project_kerjigger ../storage/shared/projects
